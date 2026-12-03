@@ -153,3 +153,5 @@ can generate a factual wiki and query source provenance and Git changes in
 existing OKF or Roteiro bundles. [OpenLore access](docs/openlore-access.md)
 describes local guest scoping; [server snapshots](docs/openlore-sync.md) covers
 explicit authenticated pulls and pushes.
+
+Release workflow integration fixture.
