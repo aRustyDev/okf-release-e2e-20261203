@@ -84,15 +84,15 @@ jobs:
           private-key: ${{ secrets.OKF_RELEASE_APP_PRIVATE_KEY }}
           owner: aRustyDev
           repositories: |
-            okf
-            homebrew-tap
+            okf-release-e2e-20261203
+            homebrew-okf-e2e-20261203
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.verify.outputs.commit }}
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: aRustyDev/homebrew-tap
+          repository: aRustyDev/homebrew-okf-e2e-20261203
           path: tap
           fetch-depth: 0
           token: ${{ steps.app.outputs.token }}
@@ -100,7 +100,7 @@ jobs:
         working-directory: tap
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          GH_REPO: aRustyDev/homebrew-tap
+          GH_REPO: aRustyDev/homebrew-okf-e2e-20261203
           RELEASE_VERSION: ${{ needs.verify.outputs.version }}
           SOURCE_SHA256: ${{ needs.promote.outputs.sha256 }}
         run: bash ../scripts/release/bootstrap-homebrew.sh
@@ -108,7 +108,7 @@ jobs:
         if: steps.bootstrap.outputs.existing == 'true' && steps.bootstrap.outputs.current != 'true' && steps.bootstrap.outputs.pending != 'true'
         with:
           token: ${{ steps.app.outputs.token }}
-          tap: aRustyDev/tap
+          tap: aRustyDev/okf-e2e-20261203
           formula: okf
           tag: v${{ needs.verify.outputs.version }}
           revision: ${{ needs.verify.outputs.commit }}
@@ -148,7 +148,7 @@ jobs:
           app-id: ${{ vars.OKF_RELEASE_APP_ID }}
           private-key: ${{ secrets.OKF_RELEASE_APP_PRIVATE_KEY }}
           owner: aRustyDev
-          repositories: homebrew-tap
+          repositories: homebrew-okf-e2e-20261203
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.verify.outputs.commit }}

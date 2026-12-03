@@ -30,8 +30,8 @@ trap 'rm -f "$temporary"' EXIT
 cat > "$temporary" <<EOF
 class Okf < Formula
   desc "Open Knowledge Format CLI and graph engine"
-  homepage "https://github.com/aRustyDev/okf"
-  url "https://github.com/aRustyDev/okf/releases/download/v$RELEASE_VERSION/okf-$RELEASE_VERSION.tar.gz"
+  homepage "https://github.com/aRustyDev/okf-release-e2e-20261203"
+  url "https://github.com/aRustyDev/okf-release-e2e-20261203/releases/download/v$RELEASE_VERSION/okf-$RELEASE_VERSION.tar.gz"
   sha256 "$SOURCE_SHA256"
   license "MIT"
 

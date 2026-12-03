@@ -31,7 +31,7 @@ elif args[:2] == ["pr", "checks"]:
         checks = ["test-bot-macos (macos-15-intel)", "test-bot-macos (macos-26)", "test-bot-linux"]
         print(json.dumps([{"name": n, "bucket": "fail" if state == "failed" and n == checks[-1] else "pass"} for n in checks]))
 elif args[0] == "api":
-    print("https://github.com/aRustyDev/okf/releases/download/v1.2.3/okf-1.2.3.tar.gz")
+    print("https://github.com/aRustyDev/okf-release-e2e-20261203/releases/download/v1.2.3/okf-1.2.3.tar.gz")
     print("a" * 64)
 elif args[:2] == ["pr", "edit"]:
     open(os.environ["TEST_ROOT"] + "/labeled", "w").close()
