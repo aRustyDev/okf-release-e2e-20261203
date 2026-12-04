@@ -39,11 +39,18 @@ elif args[0] == "api":
     if "artifacts" in args[-1]:
         names = ["bottles_macos-15-intel", "bottles_macos-26", "bottles_ubuntu-24.04"]
         print(json.dumps({"artifacts": [{"name": n, "expired": False, "size_in_bytes": 1} for n in names if state != "missing_artifact" or n != names[0]]}))
+    elif "/releases/tags/" in args[-1]:
+        print(json.dumps({"assets": [{"name": f"okf-1.2.3.{p}.bottle.tar.gz", "size": 1, "state": "uploaded", "digest": "sha256:" + c * 64} for p, c in (("arm64_tahoe", "1"), ("sequoia", "2"), ("x86_64_linux", "3"))]}))
     else:
         print("https://github.com/aRustyDev/okf-release-e2e-20261203/releases/download/v1.2.3/okf-1.2.3.tar.gz")
         print("a" * 64)
         print("https://github.com/aRustyDev/okf-release-e2e-20261203/releases/download/v1.2.3/okf-1.2.3-macos-x86_64.tar.gz")
         print("d" * 64)
+        print('  bottle do')
+        print('    root_url "https://github.com/aRustyDev/homebrew-okf-e2e-20261203/releases/download/okf-1.2.3"')
+        for p, c in (("arm64_tahoe", "1"), ("sequoia", "2"), ("x86_64_linux", "3")):
+            print(f'    sha256 cellar: :any, {p}: "{c * 64}"')
+        print('  end')
 elif args[:2] == ["pr", "edit"]:
     open(os.environ["TEST_ROOT"] + "/labeled", "w").close()
 else:
@@ -122,6 +129,23 @@ else:
         subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
                         "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "publish"], cwd=tap, check=True)
         subprocess.run(["git", "push", "--quiet", "origin", "main"], cwd=tap, check=True)
+        result = subprocess.run(["bash", str(SCRIPTS / "bootstrap-homebrew.sh")],
+                                cwd=tap, env=self.env, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing verified published bottles", result.stderr)
+        subprocess.run(["git", "switch", "--quiet", "main"], cwd=tap, check=True)
+        bottle = '  bottle do\n    root_url "https://github.com/aRustyDev/homebrew-okf-e2e-20261203/releases/download/okf-1.2.3"\n'
+        bottle += ''.join(f'    sha256 cellar: :any, {p}: "{c * 64}"\n' for p, c in
+                          (("arm64_tahoe", "1"), ("sequoia", "2"), ("x86_64_linux", "3"))) + '  end\n\n'
+        (tap / "Formula/o/okf.rb").write_text((formula + "# tap-owned note\n").replace('  test do\n', bottle + '  test do\n'))
+        subprocess.run(["git", "add", "Formula/o/okf.rb"], cwd=tap, check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                        "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "bottles"], cwd=tap, check=True)
+        subprocess.run(["git", "push", "--quiet", "origin", "main"], cwd=tap, check=True)
+        result = subprocess.run(["bash", str(SCRIPTS / "bootstrap-homebrew.sh")],
+                                cwd=tap, env=self.env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("current=true", (self.root / "output").read_text())
         self.env.update(RELEASE_VERSION="1.2.4", SOURCE_SHA256="b" * 64, INTEL_SHA256="c" * 64)
         result = subprocess.run(["bash", str(SCRIPTS / "bootstrap-homebrew.sh")],
                                 cwd=tap, env=self.env, text=True, capture_output=True)
