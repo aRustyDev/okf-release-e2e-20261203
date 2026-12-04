@@ -7,6 +7,10 @@
 - Exercise Intel Homebrew release package (#3)
 
 
+### Fixes
+- Make release version test independent of version (#6)
+
+
 ### Other changes
 - Fix Apple lipo argument order (#4)
 
