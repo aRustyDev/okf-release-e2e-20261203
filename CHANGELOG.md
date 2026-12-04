@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.1.1
+
+
+### Features
+- Exercise Intel Homebrew release package (#3)
+
+
+### Fixes
+- Make release version test independent of version (#6)
+
+
+### Other changes
+- Fix Apple lipo argument order (#4)
+
+* fix: use Apple lipo argument order
+
+* fix: prepare releases for non-package changes
+
+---------
+
+Co-authored-by: OKF release test <okf-release-test@users.noreply.github.com>
+
+
 ## v0.1.0
 
 
@@ -24,5 +47,6 @@ Implement Rust OKF CLI and graph engine
 - Complete guarded release promotion and Homebrew handoff
 - Fix nonblocking OpenLore test sockets on macOS
 - Isolate release test destinations
+- Prepare v0.1.0 (#2)
 
 
