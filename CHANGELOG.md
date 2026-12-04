@@ -1,10 +1,29 @@
 # Changelog
 
+## v0.1.3
+
+
+### Other changes
+- Verify published Homebrew bottles (#9)
+
+* fix: verify published Homebrew bottles
+
+* fix: validate bottles when retrying publication
+
+---------
+
+Co-authored-by: OKF release test <okf-release-test@users.noreply.github.com>
+
+
 ## v0.1.2
 
 
 ### Fixes
 - Use Homebrew resource for Intel package (#7)
+
+
+### Other changes
+- Prepare v0.1.2 (#8)
 
 
 ## v0.1.1
