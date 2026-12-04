@@ -25,14 +25,25 @@ head = "b" * 40
 if args[:2] == ["pr", "list"]:
     print(json.dumps([{"number": 12, "title": "okf 1.2.3", "author": {"login": "app/x-repo-auth"}, "headRepositoryOwner": {"login": "aRustyDev"}, "files": [{"path": "Formula/o/okf.rb"}]}]))
 elif args[:2] == ["pr", "view"]:
-    print("c" * 40 if state == "changed" else head)
+    if "state" in args:
+        print("true")
+    elif "number" in args:
+        print("12")
+    else:
+        print("c" * 40 if state == "changed" else head)
 elif args[:2] == ["pr", "checks"]:
     if "--json" in args:
         checks = ["test-bot-macos (macos-15-intel)", "test-bot-macos (macos-26)", "test-bot-linux"]
-        print(json.dumps([{"name": n, "bucket": "fail" if state == "failed" and n == checks[-1] else "pass"} for n in checks]))
+        print(json.dumps([{"name": n, "bucket": "fail" if state == "failed" and n == checks[-1] else "pass", "link": "https://github.com/aRustyDev/homebrew-okf-e2e-20261203/actions/runs/42/job/1"} for n in checks]))
 elif args[0] == "api":
-    print("https://github.com/aRustyDev/okf-release-e2e-20261203/releases/download/v1.2.3/okf-1.2.3.tar.gz")
-    print("a" * 64)
+    if "artifacts" in args[-1]:
+        names = ["bottles_macos-15-intel", "bottles_macos-26", "bottles_ubuntu-24.04"]
+        print(json.dumps({"artifacts": [{"name": n, "expired": False, "size_in_bytes": 1} for n in names if state != "missing_artifact" or n != names[0]]}))
+    else:
+        print("https://github.com/aRustyDev/okf-release-e2e-20261203/releases/download/v1.2.3/okf-1.2.3.tar.gz")
+        print("a" * 64)
+        print("https://github.com/aRustyDev/okf-release-e2e-20261203/releases/download/v1.2.3/okf-1.2.3-macos-x86_64.tar.gz")
+        print("d" * 64)
 elif args[:2] == ["pr", "edit"]:
     open(os.environ["TEST_ROOT"] + "/labeled", "w").close()
 else:
@@ -41,7 +52,7 @@ else:
         gh.chmod(0o755)
         self.env = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}",
                     "TEST_ROOT": str(self.root), "TEST_SCENARIO": "ok",
-                    "RELEASE_VERSION": "1.2.3", "SOURCE_SHA256": "a" * 64,
+                    "RELEASE_VERSION": "1.2.3", "SOURCE_SHA256": "a" * 64, "INTEL_SHA256": "d" * 64,
                     "GITHUB_OUTPUT": str(self.root / "output")}
 
     def run_script(self, name):
@@ -65,11 +76,58 @@ else:
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("did not all pass", result.stderr)
 
+    def test_green_job_without_bottle_is_not_accepted(self):
+        self.env["TEST_SCENARIO"] = "missing_artifact"
+        result = self.run_script("wait-homebrew.sh")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Required bottle artifact", result.stderr)
+
     def test_changed_pr_is_not_labeled(self):
         self.env.update(TEST_SCENARIO="changed", TAP_PR_NUMBER="12", TAP_PR_HEAD="b" * 40)
         result = self.run_script("publish-homebrew.sh")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / "labeled").exists())
+
+    def test_bootstrap_creates_formula_and_retries_without_changes(self):
+        remote = self.root / "tap.git"
+        tap = self.root / "tap"
+        subprocess.run(["git", "init", "--quiet", "--bare", str(remote)], check=True)
+        subprocess.run(["git", "init", "--quiet", "-b", "main", str(tap)], check=True)
+        (tap / "README.md").write_text("Tap\n")
+        subprocess.run(["git", "add", "README.md"], cwd=tap, check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                        "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "init"], cwd=tap, check=True)
+        subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=tap, check=True)
+        subprocess.run(["git", "push", "--quiet", "origin", "main"], cwd=tap, check=True)
+        self.env["GIT_CONFIG_GLOBAL"] = os.devnull
+        for _ in range(2):
+            result = subprocess.run(["bash", str(SCRIPTS / "bootstrap-homebrew.sh")],
+                                    cwd=tap, env=self.env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        formula = (tap / "Formula/o/okf.rb").read_text()
+        self.assertIn('formula_opt_prefix("openssl@3")', formula)
+        self.assertIn('assert_path_exists testpath/"bundle/index.md"', formula)
+        self.assertIn("a" * 64, formula)
+        self.assertIn("d" * 64, formula)
+        self.assertIn("okf-1.2.3-macos-x86_64.tar.gz", formula)
+        # A later release changes only the marked release block and preserves
+        # tap-owned edits elsewhere in the formula.
+        subprocess.run(["git", "switch", "--quiet", "main"], cwd=tap, check=True)
+        (tap / "Formula/o").mkdir(parents=True, exist_ok=True)
+        (tap / "Formula/o/okf.rb").write_text(formula + "# tap-owned note\n")
+        subprocess.run(["git", "add", "Formula/o/okf.rb"], cwd=tap, check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                        "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "publish"], cwd=tap, check=True)
+        subprocess.run(["git", "push", "--quiet", "origin", "main"], cwd=tap, check=True)
+        self.env.update(RELEASE_VERSION="1.2.4", SOURCE_SHA256="b" * 64, INTEL_SHA256="c" * 64)
+        result = subprocess.run(["bash", str(SCRIPTS / "bootstrap-homebrew.sh")],
+                                cwd=tap, env=self.env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        updated = (tap / "Formula/o/okf.rb").read_text()
+        self.assertIn("# tap-owned note", updated)
+        self.assertIn("okf-1.2.4-macos-x86_64.tar.gz", updated)
+        self.assertIn("b" * 64, updated)
+        self.assertIn("c" * 64, updated)
 
 
 if __name__ == "__main__":
