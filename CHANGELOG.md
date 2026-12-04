@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.2
+
+
+### Fixes
+- Use Homebrew resource for Intel package (#7)
+
+
 ## v0.1.1
 
 
@@ -21,6 +28,15 @@
 ---------
 
 Co-authored-by: OKF release test <okf-release-test@users.noreply.github.com>
+- Release v0.1.1 (#5)
+
+* chore: prepare v0.1.1
+
+* chore: prepare v0.1.1
+
+---------
+
+Co-authored-by: x-repo-auth[bot] <2608951+x-repo-auth[bot]@users.noreply.github.com>
 
 
 ## v0.1.0
